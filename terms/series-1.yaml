@@ -1,0 +1,558 @@
+# Offensive Dictionary - terms added in Series 1
+# "Intercept, Repeat, Intrude Web Communication" - 12 Dec 2026
+#
+# How to write an entry (the build refuses a file that breaks these):
+#   id     the permanent link: /#id. NEVER rename one that has shipped -
+#          old slides and old labs link to it.
+#   term   the word as students see it
+#   aka    optional - what it stands for, or the plain-English question
+#   group  one of: The web, Status codes, Staying logged in, Burp Suite,
+#          Techniques, Bugs, The job
+#   means  one or two plain sentences
+#   burp   optional - what it looks like in Burp (a line or two)
+#   why    one line: why an attacker cares
+#   seen   optional - steps from this class that use it (F = fundamentals
+#          slides, D = Duo Lab). NEVER list Solo steps: that hands out the route.
+#
+# Inside means/why: [[id]] links to another term, `backticks` for code.
+# means + why together should stay under 60 words.
+
+class: Series 1
+order: 1
+
+terms:
+
+# ----------------------------------------------------------------- The web
+
+- id: http
+  term: HTTP
+  group: The web
+  means: >
+    The language a browser and a web server use to talk. The browser sends a
+    [[request]], the server sends back a [[response]]. All of it is plain text,
+    which is why a tool like [[burp-suite]] can read it and change it.
+  burp: GET /dashboard.php HTTP/1.1
+  why: If it's just text, anyone can write it - not only the browser.
+  seen: [F1]
+
+- id: request
+  term: Request
+  group: The web
+  means: >
+    The message your browser sends to the server: a first line (the [[method]]
+    and [[path]]), then [[header]]s, a blank line, and sometimes a [[body]].
+    Every click, search and form makes one.
+  burp: |
+    POST /login.php HTTP/1.1
+    Host: portal.unia.test
+    Content-Type: application/x-www-form-urlencoded
+
+    username=ahmad.faiz&password=student123
+  why: >
+    The server only ever sees the request - not the page, not the button.
+    Control the request and you control what the server sees.
+  seen: [F1, D1]
+
+- id: response
+  term: Response
+  group: The web
+  means: >
+    The server's answer to a [[request]]: a [[status-code]], [[header]]s, a
+    blank line, then the body - usually the HTML page, sometimes [[json]].
+  burp: |
+    HTTP/1.1 302 Found
+    Location: dashboard.php
+    Set-Cookie: PHPSESSID=8f3k2a91c0d4e7b; path=/
+  why: >
+    Two responses that differ - by a word, a length, a status - leak something
+    the server knows.
+  seen: [F1, D3, D6]
+
+- id: method
+  term: Method
+  aka: also called the HTTP verb
+  group: The web
+  means: >
+    The first word of a request: what you want done. [[get]] reads, [[post]]
+    sends data. APIs also use PUT, PATCH and DELETE.
+  burp: GET /results.php HTTP/1.1
+  why: Servers sometimes protect one method and forget another on the same page.
+  seen: [F2]
+
+- id: get
+  term: GET
+  group: The web
+  means: >
+    The method for reading. Its [[parameter]]s ride in the [[url]] after the
+    `?`, so they show up in the address bar, browser history and server logs.
+  burp: GET /students.php?q=ali HTTP/1.1
+  why: Parameters in the URL are the easiest to change - just edit the address.
+  seen: [F2, D1, D4]
+
+- id: post
+  term: POST
+  group: The web
+  means: >
+    The method for sending data - logins, payments, forms. Its parameters ride
+    in the [[body]], below the headers, so the address bar never shows them.
+  burp: |
+    POST /pay.php HTTP/1.1
+
+    item=tuition&amount=2400.00
+  why: Hidden from the address bar is not hidden from you. Burp shows the body like any other text.
+  seen: [F2, D2, D8]
+
+- id: url
+  term: URL
+  aka: the address
+  group: The web
+  means: >
+    The full address: scheme, host, [[path]] and an optional [[query-string]] -
+    `https://portal.unia.test/results.php?id=1043`.
+  why: Every part of it is typed by the client - including the parts the page "chose" for you.
+  seen: [F2]
+
+- id: path
+  term: Path
+  group: The web
+  means: >
+    The part of the [[url]] after the host that says which page or
+    [[endpoint|endpoint]] you want: `/results.php`, `/api/me.php`.
+  burp: GET /api/me.php HTTP/1.1
+  why: A page nobody links to still answers if you ask for its path.
+  seen: [F2, D5]
+
+- id: query-string
+  term: Query string
+  group: The web
+  means: >
+    Everything after the `?` in a URL: [[parameter]]s written as `name=value`
+    and joined with `&`.
+  burp: GET /students.php?q=ali&page=2 HTTP/1.1
+  why: Each value is a dial you can turn. Numbers are the first ones to try.
+  seen: [D1, D4]
+
+- id: parameter
+  term: Parameter
+  group: The web
+  means: >
+    One `name=value` pair you send to the server - in the [[query-string]] for
+    GET, in the [[body]] for POST. A form field becomes a parameter when you
+    press Submit.
+  burp: amount=2400.00
+  why: >
+    Every parameter is attacker input. The question is never "is it there?"
+    but "does the server check it?"
+  seen: [D1, D2]
+
+- id: header
+  term: Header
+  group: The web
+  means: >
+    A `Name: value` line under the first line of a request or response. Headers
+    carry the extras: which site ([[host]]), what format ([[content-type]]),
+    who you are ([[cookie]]).
+  burp: |
+    Host: portal.unia.test
+    Cookie: PHPSESSID=8f3k2a91c0d4e7b
+  why: Headers are input too. Developers forget that, because users never type them.
+  seen: [F2, D5]
+
+- id: host
+  term: Host
+  group: The web
+  means: >
+    The [[header]] that names which website you want. One server often runs
+    many sites; this is how it picks.
+  burp: "Host: portal.unia.test"
+  why: Only send traffic to the hosts you are allowed to test - that is how you stay in [[scope]].
+  seen: [F2]
+
+- id: content-type
+  term: Content-Type
+  group: The web
+  means: >
+    The [[header]] that says what format the [[body]] is in. Forms send
+    `application/x-www-form-urlencoded`; APIs usually send `application/json`.
+  burp: "Content-Type: application/json"
+  why: Change the body's format and you must change this to match, or the server won't read it.
+  seen: [F2]
+
+- id: body
+  term: Body
+  group: The web
+  means: >
+    The content after the blank line. In a [[post]] request it holds the form
+    data; in a response it holds the page or the [[json]].
+  burp: username=ahmad.faiz&password=student123
+  why: The body is where the interesting parameters live - payments, roles, passwords.
+  seen: [F1, D2]
+
+- id: json
+  term: JSON
+  group: The web
+  means: >
+    A text format for data: `"name": value` pairs inside `{ }`. APIs send it
+    instead of a page, and the page's JavaScript turns it into what you see.
+  burp: '{"user":"ahmad.faiz","role":"student"}'
+  why: If the page builds itself from JSON, editing the JSON edits the page - in your browser only.
+  seen: [D3]
+
+- id: endpoint
+  term: Endpoint / API
+  group: The web
+  means: >
+    An endpoint is one address the server answers on, like
+    `/api/student.php`. An API is a set of endpoints made for programs, not
+    people - they return [[json]], not pages.
+  burp: GET /api/student.php?id=1043 HTTP/1.1
+  why: >
+    Pages get tested because people click them. The APIs behind them get
+    forgotten. Find them in [[http-history]] and in the site's JavaScript.
+  seen: [D3, D5]
+
+# ------------------------------------------------------------ Status codes
+
+- id: status-code
+  term: Status code
+  group: Status codes
+  means: >
+    The three-digit number on a response's first line. The first digit is the
+    family: 2xx worked, 3xx go somewhere else, 4xx not allowed or not there,
+    5xx the server broke.
+  burp: HTTP/1.1 403 Forbidden
+  why: The status is the fastest way to sort a hundred responses in [[intruder]].
+  seen: [F3, D7, D8]
+
+- id: "200"
+  term: 200 OK
+  group: Status codes
+  means: The request worked and the server sent back what you asked for.
+  burp: HTTP/1.1 200 OK
+  why: A 200 on something you shouldn't be able to reach is the start of a finding.
+  seen: [F3, D5]
+
+- id: "302"
+  term: 302 Found
+  aka: a redirect
+  group: Status codes
+  means: >
+    "Go here instead." The `Location` [[header]] says where. You get one after
+    logging in, and when a page wants you to log in first.
+  burp: |
+    HTTP/1.1 302 Found
+    Location: index.php
+  why: In a login [[brute-force]], the one 302 among 49 failures is usually the right password.
+  seen: [F3, D5, D8]
+
+- id: "401"
+  term: 401 Unauthorized
+  group: Status codes
+  means: >
+    "Who are you?" You need to log in, or the login you sent isn't valid.
+    Despite the name, it's about [[authentication]].
+  burp: HTTP/1.1 401 Unauthorized
+  why: It tells you the endpoint exists and wants credentials.
+  seen: [F3]
+
+- id: "403"
+  term: 403 Forbidden
+  group: Status codes
+  means: >
+    "I know who you are, and no." You're logged in but not allowed. This is
+    [[authorization]] doing its job.
+  burp: HTTP/1.1 403 Forbidden
+  why: A 403 proves the thing exists. That's worth knowing - and worth trying other routes to.
+  seen: [F3, D3]
+
+- id: "404"
+  term: 404 Not Found
+  group: Status codes
+  means: Nothing at this address - or the server wants you to think so.
+  burp: HTTP/1.1 404 Not Found
+  why: >
+    Compare them. If a missing record and a hidden record give different
+    messages, you can tell them apart.
+  seen: [F3, D7]
+
+- id: "500"
+  term: 500 Internal Server Error
+  group: Status codes
+  means: Your request broke something on the server.
+  burp: HTTP/1.1 500 Internal Server Error
+  why: You sent something the developer never expected. Look closer - that's where bugs live.
+  seen: [F3]
+
+# ------------------------------------------------------- Staying logged in
+
+- id: cookie
+  term: Cookie
+  group: Staying logged in
+  means: >
+    A small `name=value` the server asks your browser to keep. The browser
+    sends it back in a `Cookie:` [[header]] on every request to that site -
+    like a concert wristband you show every time you walk in.
+  burp: "Cookie: PHPSESSID=8f3k2a91c0d4e7b"
+  why: Your browser sends it, so you can edit it, delete it, or send someone else's.
+  seen: [F4, D0, D5]
+
+- id: set-cookie
+  term: Set-Cookie
+  group: Staying logged in
+  means: >
+    The response [[header]] where the server hands your browser a [[cookie]]
+    to keep. After you log in, look for it in the response.
+  burp: "Set-Cookie: PHPSESSID=8f3k2a91c0d4e7b; path=/; HttpOnly"
+  why: Whatever gets set here is what proves who you are from now on.
+  seen: [F4, D0]
+
+- id: session
+  term: Session
+  group: Staying logged in
+  means: >
+    How the server remembers you between requests. It keeps a guest list of
+    who's logged in and gives you a [[session-id]] that points to your line on
+    that list.
+  why: Steal or guess someone's session ID and you are that person. No password needed.
+  seen: [F4]
+
+- id: session-id
+  term: Session ID
+  group: Staying logged in
+  means: >
+    The long random value - usually in a [[cookie]] like `PHPSESSID` - that
+    tells the server which [[session]] is yours.
+  burp: PHPSESSID=8f3k2a91c0d4e7b
+  why: Delete it and you're a stranger. That's how you test whether an endpoint really needs a login.
+  seen: [F4, D0, D5]
+
+- id: token
+  term: Token
+  group: Staying logged in
+  means: >
+    A pass you carry, instead of the server keeping a list. Your details live
+    inside the token itself. A safe token is signed, so the server can tell if
+    anyone changed it.
+  burp: "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9..."
+  why: If a token isn't signed - or the signature isn't checked - you can write your own.
+  seen: [F4]
+
+- id: base64
+  term: Base64
+  aka: encoding is not encryption
+  group: Staying logged in
+  means: >
+    A way to write any data using only letters, numbers, `+`, `/` and `=`.
+    It's an encoding, not encryption: there's no key, and anyone can turn it
+    back.
+  burp: YWhtYWQuZmFpeg==   ->   ahmad.faiz
+  why: Base64 looks secret but hides nothing. Always decode strange cookies and tokens.
+  seen: [F4]
+
+# -------------------------------------------------------------- Burp Suite
+
+- id: proxy
+  term: Proxy
+  group: Burp Suite
+  means: >
+    A middleman. Your browser sends to the proxy, the proxy passes it on to the
+    server, and the answer comes back the same way. [[burp-suite]] is a proxy
+    you control.
+  burp: Browser  <->  Burp  <->  Server
+  why: Whoever sits in the middle sees everything and can change anything.
+  seen: [F1, D0]
+
+- id: burp-suite
+  term: Burp Suite
+  group: Burp Suite
+  means: >
+    The standard tool for testing websites. It sits between your browser and
+    the server as a [[proxy]] and lets you watch, stop, change and resend every
+    request. Community Edition is free.
+  burp: Proxy -> Open browser
+  why: It turns "the website" into what it really is - text you can edit.
+  seen: [D0]
+
+- id: http-history
+  term: HTTP history
+  group: Burp Suite
+  means: >
+    Burp's list of every request your browser made, and the response to each.
+    Proxy -> HTTP history, then click a row.
+  burp: Proxy -> HTTP history -> click a row -> Request / Response
+  why: Pages make requests you never see on screen. Read the history, not just the page.
+  seen: [D0, D5]
+
+- id: intercept
+  term: Intercept
+  group: Burp Suite
+  means: >
+    Burp holds each request before it leaves, so you can read or change it.
+    Forward sends it on, Drop throws it away. It can catch the [[response]]
+    too.
+  burp: Proxy -> Intercept -> Intercept is on
+  why: You change the request after the page's checks have run - they can't stop you any more.
+  seen: [D1, D2, D3]
+
+- id: repeater
+  term: Repeater
+  group: Burp Suite
+  means: >
+    Burp's tab for sending one request again and again, changing a little each
+    time and comparing the [[response]]. Right-click a request -> Send to
+    Repeater (Ctrl+R).
+  burp: Right-click -> Send to Repeater -> edit -> Send
+  why: One question at a time - what if this number were different? What if this header were gone?
+  seen: [D4, D5, D6]
+
+- id: intruder
+  term: Intruder
+  group: Burp Suite
+  means: >
+    Burp's tab for sending the same request many times, swapping one marked
+    spot `§like this§` for each item in a list. Sort the results by
+    [[status-code]] or length to find the odd one out.
+  burp: GET /results.php?id=§1000§ HTTP/1.1
+  why: >
+    Repeater times a hundred - it turns one weak spot into a whole database.
+    Community Edition is slowed down, so keep lists short.
+  seen: [D7, D8]
+
+- id: decoder
+  term: Decoder
+  group: Burp Suite
+  means: >
+    Burp's tab for turning encoded text back into plain text and back again -
+    [[base64]], URL encoding, hex. Select text -> right-click -> Send to
+    Decoder.
+  burp: Decoder -> Decode as -> Base64
+  why: Strange-looking values are often just encoded, not secret.
+  seen: [F4]
+
+- id: payload
+  term: Payload
+  group: Burp Suite
+  means: >
+    The value you send to test something - a different ID, a password guess, a
+    changed price. In [[intruder]], the list of values is the payload set.
+  burp: amount=1
+  why: The payload is the question. The response is the answer.
+  seen: [D2, D7, D8]
+
+# -------------------------------------------------------------- Techniques
+
+- id: enumeration
+  term: Enumeration
+  group: Techniques
+  means: >
+    Finding out what exists by asking and watching the answers - which
+    usernames are real, which IDs have records, which pages are there.
+  burp: '"Wrong password"  vs  "No such user"'
+  why: >
+    Half of breaking in is knowing what to aim at. Any difference - message,
+    length, status, time - can give it away.
+  seen: [D6, D7]
+
+- id: brute-force
+  term: Brute force
+  group: Techniques
+  means: >
+    Guessing over and over until one works - usually passwords. Slow by hand,
+    fast with [[intruder]].
+  burp: username=ahmad.faiz&password=§guess§
+  why: It works whenever the server lets you guess for free. See [[rate-limiting]].
+  seen: [D8]
+
+- id: fuzzing
+  term: Fuzzing
+  group: Techniques
+  means: >
+    Sending lots of unexpected values into a [[parameter]] - symbols, huge
+    numbers, nothing at all - to see which ones the server mishandles.
+  burp: "id=§x§   with   -1   0   99999   '   abc"
+  why: Look for the response that's different - a [[500|500 error]], a new message, a longer page.
+
+- id: rate-limiting
+  term: Rate limiting
+  group: Techniques
+  means: >
+    The server slowing or blocking you after too many requests - "5 wrong
+    passwords, wait 15 minutes."
+  burp: HTTP/1.1 429 Too Many Requests
+  why: Without it, [[brute-force]] is free. Its absence is a finding on its own.
+  seen: [D8]
+
+# -------------------------------------------------------------------- Bugs
+
+- id: authentication
+  term: Authentication
+  aka: who are you?
+  group: Bugs
+  means: >
+    Proving who you are - a password, a code, a [[session]]. Logging in is
+    authentication.
+  why: When it breaks, anyone can be anyone. [[authorization]] is the other half.
+  seen: [D5, D8]
+
+- id: authorization
+  term: Authorization
+  aka: what are you allowed to do?
+  group: Bugs
+  means: >
+    Deciding what a logged-in person may see and do. A student sees their own
+    results; staff see everyone's. It has to be checked on the server, on every
+    request.
+  why: Logged in is not the same as allowed. Most serious web bugs are a missing authorization check.
+  seen: [D3, D4]
+
+- id: broken-access-control
+  term: Broken access control
+  aka: OWASP Top 10, number 1
+  group: Bugs
+  means: >
+    The server lets you see or do something your role shouldn't - another
+    user's data, an admin-only action. Number one on the OWASP Top 10.
+  burp: same request, someone else's ID  ->  200 OK
+  why: It's the most common serious finding in real tests, and it needs no special tools.
+  seen: [D4, D7]
+
+- id: idor
+  term: IDOR
+  aka: Insecure Direct Object Reference
+  group: Bugs
+  means: >
+    The server uses an ID you send - `?id=1043` - to fetch a record, but never
+    checks that the record is yours. Change the number, get someone else's
+    data. A kind of [[broken-access-control]].
+  burp: GET /results.php?id=1044 HTTP/1.1
+  why: Easy to find, easy to prove, and it leaks real people's data.
+  seen: [D4, D7]
+
+- id: client-side-validation
+  term: Client-side validation
+  group: Bugs
+  means: >
+    Checks that run in your browser - required fields, read-only boxes,
+    dropdowns, JavaScript limits. They help honest users. They do nothing
+    against someone who edits the [[request]].
+  burp: amount=2400.00   ->   amount=1
+  why: If the server doesn't check it again, the browser's check is only a suggestion.
+  seen: [D2]
+
+- id: mass-assignment
+  term: Mass assignment
+  group: Bugs
+  means: >
+    The server copies every field you send straight into the database -
+    including fields the form never showed you.
+  burp: '{"email":"siti@unia.test","is_verified":true}'
+  why: The form decides what you see, not what you can send.
+
+- id: scope
+  term: Scope
+  group: The job
+  means: >
+    The written list of what you're allowed to test - which sites, which
+    accounts, which techniques. Outside it, the same actions are a crime.
+  burp: Target -> Scope
+  why: Week 1, rule number one - stay in scope.

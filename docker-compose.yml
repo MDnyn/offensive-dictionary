@@ -1,0 +1,15 @@
+services:
+  dict:
+    build: .
+    image: offensive-dictionary:latest
+    container_name: offensive-dictionary
+    # Locally: http://localhost:8400
+    # On the droplet, put "127.0.0.1:" in front so only Caddy can reach it.
+    ports:
+      - "8400:80"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+    mem_limit: 64m

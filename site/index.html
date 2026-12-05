@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offensive Dictionary · The Offensive Times</title>
+<meta name="description" content="Every word from class, in plain English, with what it looks like in Burp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Press+Start+2P&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="masthead">
+  <div class="dateline">
+    <span>VOL. I</span>
+    <span class="pixel">// OFFENSIVE DICTIONARY</span>
+    <span id="count">&nbsp;</span>
+  </div>
+  <h1>The Offensive Times</h1>
+  <p class="strap">Every word from class, in plain English &mdash; and what it looks like in Burp.</p>
+</header>
+
+<div class="toolbar" role="search">
+  <label class="search">
+    <span class="pixel">FIND</span>
+    <input id="q" type="search" placeholder="Search a word&hellip;  ( press / )" autocomplete="off" spellcheck="false">
+  </label>
+  <div class="chips" id="classes" aria-label="Filter by class"></div>
+  <div class="chips" id="groups" aria-label="Jump to a section"></div>
+</div>
+
+<a id="back" class="back" href="#" hidden>&larr; all terms</a>
+
+<main id="list" aria-live="polite">
+  <noscript><p class="empty">The dictionary needs JavaScript switched on.</p></noscript>
+</main>
+
+<footer class="foot">
+  <span class="pixel">INSERT COIN</span>
+  Missing a word? Ask in class &mdash; the dictionary grows every session.
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
