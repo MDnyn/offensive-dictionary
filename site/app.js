@@ -190,7 +190,7 @@
       data.terms.forEach(function (t) { BY_ID[t.id] = t; });
       $("count").textContent = data.terms.length + " terms · " + data.classes.length +
         (data.classes.length === 1 ? " class" : " classes");
-      q.placeholder = "Search " + data.terms.length + " words…  ( press / )";
+      q.placeholder = "Search " + data.terms.length + " words…";
       chips();
       goToHash();
     })
